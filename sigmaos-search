@@ -27,6 +27,7 @@ Usage: $PROG <command> [args]
   files QUERY [PATH]     Find files/dirs by name (fd)
   content QUERY [PATH]   Search file contents (ripgrep)
   indexed QUERY          Search the locate/plocate index
+  recent [MINUTES] [PATH] Files modified in last MINUTES (default 60)
   update                 Rebuild the locate database (needs root)
   -h, --help             Show this help
 
@@ -66,10 +67,18 @@ cmd_update() {
     echo "Index updated."
 }
 
+cmd_recent() {
+    local mins="${1:-60}" path="${2:-.}"
+    have "$FD" || { echo "$PROG: fd not installed (pacman -S fd)" >&2; return 2; }
+    (cd "$path" 2>/dev/null && "$FD" --hidden --changed-within "${mins}min" . | sed "s|^\./|$path/|" || \
+     "$FD" --hidden --changed-within "${mins}min" "$path")
+}
+
 case "${1:-}" in
     files)    shift; cmd_files "$@" ;;
     content|grep) shift; cmd_content "$@" ;;
     indexed|locate) shift; cmd_indexed "$@" ;;
+    recent)   shift; cmd_recent "$@" ;;
     update)   cmd_update ;;
     -h|--help|help) usage; exit 0 ;;
     "") usage; exit 1 ;;
