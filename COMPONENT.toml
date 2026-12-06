@@ -1,0 +1,26 @@
+# ---
+# schema: .sigmaos-component JSON schema
+# ---
+
+[component]
+name = "sigmaos-search"
+kind = "system_tool"
+version = "0.1.0"
+format = "bash"
+id = "sigmaos-search"
+license = "GPL-3.0-or-later"
+description = "System search — unified fd/ripgrep/plocate CLI: files by name, content search, locate index, update."
+
+[component.metadata]
+category = "sigmaos"
+branch = "main"
+docs = "github-wiki"
+
+[contract]
+provides = ["search"]
+depends_on = []
+
+[maturity]
+status = "Stable"
+test_evidence = "bash -n clean; files query verified against real tree"
+next_milestone = ""

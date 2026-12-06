@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# sigmaos-search — system search and indexing for SigmaOS.
+# fd (file names) + ripgrep (content) + plocate (indexed) unified CLI.
+# Inspired by GNOME Search / Catfish and Arch's fd+rg workflow.
+#
+# Commands:
+#   sigmaos-search files QUERY [PATH]   Find files by name (fd)
+#   sigmaos-search content QUERY [PATH] Search file contents (rg)
+#   sigmaos-search update               Refresh the locate database
+#   sigmaos-search indexed QUERY        Search locate/plocate index
+#   -h, --help                          Show this help
+#
+# Exit code: 0 ok, 1 usage error, 2 tools missing.
+
+set -u
+PROG="sigmaos-search"
+FD="${SIGMAOS_SEARCH_FD:-fd}"
+RG="${SIGMAOS_SEARCH_RG:-rg}"
+LOCATE="${SIGMAOS_SEARCH_LOCATE:-locate}"
+PLOCATE="${SIGMAOS_SEARCH_PLOCATE:-plocate}"
+SUDO="${SIGMAOS_SUDO:-sudo}"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [args]
+
+  files QUERY [PATH]     Find files/dirs by name (fd)
+  content QUERY [PATH]   Search file contents (ripgrep)
+  indexed QUERY          Search the locate/plocate index
+  update                 Rebuild the locate database (needs root)
+  -h, --help             Show this help
+
+Env overrides: SIGMAOS_SEARCH_FD/_RG/_LOCATE/_PLOCATE, SIGMAOS_SUDO
+EOF
+}
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+cmd_files() {
+    local q="${1:-}" path="${2:-.}"
+    [[ -z "$q" ]] && { echo "Usage: $PROG files QUERY [PATH]" >&2; return 1; }
+    have "$FD" || { echo "$PROG: fd not installed (pacman -S fd)" >&2; return 2; }
+    (cd "$path" 2>/dev/null && "$FD" --hidden --follow "$q" . | sed "s|^\./|$path/|" || \
+     "$FD" --hidden --follow "$q" "$path")
+}
+
+cmd_content() {
+    local q="${1:-}" path="${2:-.}"
+    [[ -z "$q" ]] && { echo "Usage: $PROG content QUERY [PATH]" >&2; return 1; }
+    have "$RG" || { echo "$PROG: ripgrep not installed (pacman -S ripgrep)" >&2; return 2; }
+    "$RG" --hidden --follow -n "$q" "$path" 2>/dev/null || true
+}
+
+cmd_indexed() {
+    local q="${1:-}"
+    [[ -z "$q" ]] && { echo "Usage: $PROG indexed QUERY" >&2; return 1; }
+    if have "$PLOCATE"; then "$PLOCATE" "$q"
+    elif have "$LOCATE"; then "$LOCATE" "$q"
+    else echo "$PROG: neither plocate nor locate installed" >&2; return 2; fi
+}
+
+cmd_update() {
+    if have "$PLOCATE"; then "$SUDO" updatedb.plocate 2>/dev/null || "$SUDO" plocate --update
+    elif have "$LOCATE"; then "$SUDO" updatedb 2>/dev/null || "$SUDO" updatedb.locate
+    else echo "$PROG: no locate database tool installed" >&2; return 2; fi
+    echo "Index updated."
+}
+
+case "${1:-}" in
+    files)    shift; cmd_files "$@" ;;
+    content|grep) shift; cmd_content "$@" ;;
+    indexed|locate) shift; cmd_indexed "$@" ;;
+    update)   cmd_update ;;
+    -h|--help|help) usage; exit 0 ;;
+    "") usage; exit 1 ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
