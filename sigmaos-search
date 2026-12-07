@@ -28,6 +28,7 @@ Usage: $PROG <command> [args]
   content QUERY [PATH]   Search file contents (ripgrep)
   indexed QUERY          Search the locate/plocate index
   recent [MINUTES] [PATH] Files modified in last MINUTES (default 60)
+  --json               JSON array output (files/indexed/recent)
   update                 Rebuild the locate database (needs root)
   -h, --help             Show this help
 
