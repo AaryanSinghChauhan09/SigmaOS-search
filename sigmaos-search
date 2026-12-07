@@ -37,27 +37,53 @@ EOF
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
+json_paths() { # stdin lines -> JSON array of strings
+    python3 -c 'import sys,json; print(json.dumps([l.rstrip("\n") for l in sys.stdin if l.strip()]))' 2>/dev/null || \
+    awk 'BEGIN{printf "["} {gsub(/\\/,"\\\\"); gsub(/"/,"\\\""); printf "%s\"%s\"", (NR>1?",":""), $0} END{print "]"}'
+}
+
 cmd_files() {
-    local q="${1:-}" path="${2:-.}"
-    [[ -z "$q" ]] && { echo "Usage: $PROG files QUERY [PATH]" >&2; return 1; }
+    local q="${1:-}" path="." json=0
+    for a in "$@"; do [[ "$a" == --json ]] && json=1; done
+    # extract non-flag args
+    local args=()
+    while [[ $# -gt 0 ]]; do
+        case "$1" in --json) shift ;; *) args+=("$1"); shift ;; esac
+    done
+    set -- "${args[@]:-}"
+    q="${1:-}"; [[ -n "${2:-}" ]] && path="$2"
+    [[ -z "$q" ]] && { echo "Usage: $PROG files QUERY [PATH] [--json]" >&2; return 1; }
     have "$FD" || { echo "$PROG: fd not installed (pacman -S fd)" >&2; return 2; }
-    (cd "$path" 2>/dev/null && "$FD" --hidden --follow "$q" . | sed "s|^\./|$path/|" || \
-     "$FD" --hidden --follow "$q" "$path")
+    local out
+    out=$( (cd "$path" 2>/dev/null && "$FD" --hidden --follow "$q" . | sed "s|^\./|$path/|" || \
+     "$FD" --hidden --follow "$q" "$path") )
+    (( json )) && echo "$out" | json_paths || echo "$out"
 }
 
 cmd_content() {
-    local q="${1:-}" path="${2:-.}"
+    local q="${1:-}" path="."
+    local args=()
+    while [[ $# -gt 0 ]]; do case "$1" in --json) shift ;; *) args+=("$1"); shift ;; esac; done
+    set -- "${args[@]:-}"
+    q="${1:-}"; [[ -n "${2:-}" ]] && path="$2"
     [[ -z "$q" ]] && { echo "Usage: $PROG content QUERY [PATH]" >&2; return 1; }
     have "$RG" || { echo "$PROG: ripgrep not installed (pacman -S ripgrep)" >&2; return 2; }
     "$RG" --hidden --follow -n "$q" "$path" 2>/dev/null || true
 }
 
 cmd_indexed() {
-    local q="${1:-}"
-    [[ -z "$q" ]] && { echo "Usage: $PROG indexed QUERY" >&2; return 1; }
-    if have "$PLOCATE"; then "$PLOCATE" "$q"
-    elif have "$LOCATE"; then "$LOCATE" "$q"
+    local q="${1:-}" json=0
+    for a in "$@"; do [[ "$a" == --json ]] && json=1; done
+    local args=()
+    while [[ $# -gt 0 ]]; do case "$1" in --json) shift ;; *) args+=("$1"); shift ;; esac; done
+    set -- "${args[@]:-}"
+    q="${1:-}"
+    [[ -z "$q" ]] && { echo "Usage: $PROG indexed QUERY [--json]" >&2; return 1; }
+    local out
+    if have "$PLOCATE"; then out=$("$PLOCATE" "$q")
+    elif have "$LOCATE"; then out=$("$LOCATE" "$q")
     else echo "$PROG: neither plocate nor locate installed" >&2; return 2; fi
+    (( json )) && echo "$out" | json_paths || echo "$out"
 }
 
 cmd_update() {
@@ -68,10 +94,17 @@ cmd_update() {
 }
 
 cmd_recent() {
-    local mins="${1:-60}" path="${2:-.}"
+    local mins="60" path="." json=0
+    local args=()
+    while [[ $# -gt 0 ]]; do case "$1" in --json) json=1; shift ;; *) args+=("$1"); shift ;; esac; done
+    set -- "${args[@]:-}"
+    [[ -n "${1:-}" ]] && mins="$1"
+    [[ -n "${2:-}" ]] && path="$2"
     have "$FD" || { echo "$PROG: fd not installed (pacman -S fd)" >&2; return 2; }
-    (cd "$path" 2>/dev/null && "$FD" --hidden --changed-within "${mins}min" . | sed "s|^\./|$path/|" || \
-     "$FD" --hidden --changed-within "${mins}min" "$path")
+    local out
+    out=$( (cd "$path" 2>/dev/null && "$FD" --hidden --changed-within "${mins}min" . | sed "s|^\./|$path/|" || \
+     "$FD" --hidden --changed-within "${mins}min" "$path") )
+    (( json )) && echo "$out" | json_paths || echo "$out"
 }
 
 case "${1:-}" in
