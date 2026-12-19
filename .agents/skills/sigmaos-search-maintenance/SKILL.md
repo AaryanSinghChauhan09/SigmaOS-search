@@ -1,6 +1,6 @@
 ---
 name: sigmaos-search-maintenance
-description: Maintain SigmaOS-search (sigmaos): System search — unified fd/ripgrep/plocate CLI: files by name, content search, locate index, update.
+description: "Maintain SigmaOS-search (sigmaos): System search — unified fd/ripgrep/plocate CLI: files by name, content search, locate index, update."
 ---
 
 # SigmaOS-search Maintenance & Parity Skill
