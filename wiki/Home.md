@@ -4,7 +4,7 @@ System search — unified fd/ripgrep/plocate CLI: files by name, content search,
 
 ## Overview
 
-`SigmaOS-search` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-search` — System search — unified fd/ripgrep/plocate CLI: files by name, content search, locate index, update. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
