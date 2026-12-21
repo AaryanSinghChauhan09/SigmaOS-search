@@ -8,7 +8,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-search
 - **Description:** System search — unified fd/ripgrep/plocate CLI: files by name, content search, locate index, update.
-- **Implementation:** Shell tool(s): sigmaos-search
+- **Implementation:** shell tool(s): `sigmaos-search`
 - **Language:** shell · **Maturity:** Stable
 - **Tests:** `tests/` present · **CI workflows:** 1
 - **Last commit:** docs: sync AGENTS.md skills and add missing wiki Home.md (2026-12-20)
