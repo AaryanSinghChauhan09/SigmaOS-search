@@ -20,7 +20,7 @@ Use this skill whenever modifying `SigmaOS-search` code, tests, manifests, or do
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
 | **Tier** | Tier 2 |
-| **Provides** | "sigmasearch" |
+| **Provides** | "search" |
 | **Depends on** | None declared |
 
 ## 2. Current Status
