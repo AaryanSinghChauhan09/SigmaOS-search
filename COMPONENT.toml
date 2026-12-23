@@ -8,6 +8,7 @@ kind = "system_tool"
 version = "0.1.0"
 format = "bash"
 id = "sigmaos-search"
+language = "shell"
 license = "GPL-3.0-or-later"
 description = "System search — unified fd/ripgrep/plocate CLI: files by name, content search, locate index, update."
 
